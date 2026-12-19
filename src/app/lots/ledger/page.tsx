@@ -37,7 +37,7 @@ export default function LotLedger() {
 
   return (
     <div className="space-y-4">
-      <h1 className="h1">📒 Ledger</h1>
+      <h1 className="h1">📒 Purchase ledger</h1>
       <div className="grid grid-cols-2 gap-2">
         <select className="input" value={month} onChange={(e) => setMonth(e.target.value)}>
           <option value="all">All months</option>{months.map((m) => <option key={m}>{m}</option>)}
@@ -54,7 +54,7 @@ export default function LotLedger() {
         {card('Total amount', money(amount))}
         {card('Paid', money(paid), 'text-emerald-700')}
         {card('Balance due', money(amount - paid), 'text-red-600')}
-        {card('Est. clefts', fmt(sum('est_clefts'), 0))}
+        {card('Total cft', fmt(sum('total_cft'), 3))}
       </div>
 
       <div className="card">
@@ -80,11 +80,11 @@ export default function LotLedger() {
         {!rows.length && <p className="text-stone-500">No lots yet.</p>}
       </div>
 
-      <button className="btn-ghost" onClick={() => downloadCsv('lot-ledger', rows.map((l) => ({
+      <button className="btn-ghost" onClick={() => downloadCsv('purchase-ledger', rows.map((l) => ({
         lot_no: l.lot_no, date: l.lot_date, supplier: l.supplier_name, truck: l.truck_no,
         willow_logs: l.willow_logs, poplar_logs: l.poplar_logs, willow_cft: l.willow_cft, poplar_cft: l.poplar_cft,
         total_cft: l.total_cft, rate_willow: l.rate_willow, rate_poplar: l.rate_poplar, total_amount: l.total_amount,
-        paid: l.paid_amount, balance: l.total_amount - l.paid_amount, est_clefts: l.est_clefts, notes: l.notes })))}>
+        paid: l.paid_amount, balance: l.total_amount - l.paid_amount, notes: l.notes })))}>
         ⬇ Export CSV
       </button>
     </div>

@@ -10,8 +10,7 @@ import type { SyncTable } from './types';
  *   (trigger), so the server clock decides conflicts (last write wins). Rows that still
  *   have unsent local changes are never overwritten by a pull.
  */
-export const PULL_TABLES = ['profiles', 'logs', 'batches', 'batch_logs', 'sales', 'seasoning_readings', 'bats', 'lots', 'lot_logs'] as const;
-
+export const PULL_TABLES = ['profiles', 'logs', 'batches', 'batch_logs', 'sales', 'seasoning_readings', 'bats', 'lots', 'lot_logs', 'stock_entries', 'sell_bills', 'sell_bill_items', 'sell_payments'] as const;
 export interface SyncState { syncing: boolean; lastSync: string | null; error: string | null; }
 let state: SyncState = { syncing: false, lastSync: null, error: null };
 const listeners = new Set<() => void>();

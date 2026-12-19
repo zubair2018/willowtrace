@@ -20,28 +20,28 @@ export default function LotDetail() {
     return { lot, logs };
   }, [id]);
 
-  const [f, setF] = useState({ supplier: '', truck: '', rateW: '', rateP: '', cpc: '', paid: '', notes: '' });
+  const [f, setF] = useState({ supplier: '', truck: '', rateW: '', rateP: '', paid: '', notes: '' });
   const [saved, setSaved] = useState(false);
   const lotId = d?.lot.id;
   useEffect(() => {
     if (!d) return;
     const l = d.lot;
     setF({ supplier: l.supplier_name, truck: l.truck_no ?? '', rateW: String(l.rate_willow), rateP: String(l.rate_poplar),
-      cpc: l.clefts_per_cft ? String(l.clefts_per_cft) : '', paid: String(l.paid_amount), notes: l.notes ?? '' });
+      paid: String(l.paid_amount), notes: l.notes ?? '' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lotId]);
 
   if (!id) return <p>No lot selected.</p>;
   if (!d) return <p className="text-stone-500">Loading…</p>;
   const { lot, logs } = d;
-  const tot = lotTotals(logs, num(f.rateW), num(f.rateP), f.cpc ? num(f.cpc) : null);
+  const tot = lotTotals(logs, num(f.rateW), num(f.rateP), null);
+  const paid = Math.min(num(f.paid), tot.total);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => { setSaved(false); setF({ ...f, [k]: e.target.value }); };
 
   async function save() {
     await queueUpdate('lots', lot.id, {
       supplier_name: f.supplier.trim() || lot.supplier_name, truck_no: f.truck.trim() || null,
-      rate_willow: num(f.rateW), rate_poplar: num(f.rateP), clefts_per_cft: f.cpc ? num(f.cpc) : null,
-      total_amount: tot.total, est_clefts: tot.estClefts, paid_amount: Math.min(num(f.paid), tot.total),
+      rate_willow: num(f.rateW), rate_poplar: num(f.rateP), total_amount: tot.total, paid_amount: paid,
       notes: f.notes.trim() || null,
     });
     setSaved(true);
@@ -57,8 +57,8 @@ export default function LotDetail() {
           <p>Poplar: {tot.poplarLogs} logs<br /><b>{fmt(tot.poplarCft, 3)} cft</b> · {money(tot.poplarAmt)}</p>
         </div>
         <p className="mt-2 text-3xl font-extrabold text-emerald-800">{money(tot.total)}</p>
-        <p>{fmt(tot.totalCft, 3)} cft · Clefts: <b>{f.cpc ? tot.estClefts : '—'}</b></p>
-        <p>Paid {money(Math.min(num(f.paid), tot.total))} · Balance <b className="text-red-600">{money(tot.total - Math.min(num(f.paid), tot.total))}</b></p>
+        <p>{fmt(tot.totalCft, 3)} cft</p>
+        <p>Paid {money(paid)} · Balance <b className="text-red-600">{money(tot.total - paid)}</b></p>
       </div>
 
       <div className="card no-print space-y-3">
@@ -67,10 +67,9 @@ export default function LotDetail() {
           <div><label className="label">Supplier</label><input className="input" value={f.supplier} onChange={set('supplier')} /></div>
           <div><label className="label">Truck no.</label><input className="input" value={f.truck} onChange={set('truck')} /></div>
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <div><label className="label">Willow ₹/cft</label><input className="input" inputMode="decimal" value={f.rateW} onChange={set('rateW')} /></div>
           <div><label className="label">Poplar ₹/cft</label><input className="input" inputMode="decimal" value={f.rateP} onChange={set('rateP')} /></div>
-          <div><label className="label">Clefts / cft</label><input className="input" inputMode="decimal" value={f.cpc} onChange={set('cpc')} /></div>
         </div>
         <div><label className="label">Total paid so far (₹)</label><input className="input" inputMode="decimal" value={f.paid} onChange={set('paid')} /></div>
         <div><label className="label">Notes</label><input className="input" value={f.notes} onChange={set('notes')} /></div>

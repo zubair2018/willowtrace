@@ -20,7 +20,6 @@ export default function NewLot() {
   const [date, setDate] = useState(today());
   const [rateW, setRateW] = useState('');
   const [rateP, setRateP] = useState('');
-  const [cpc, setCpc] = useState('');
   const [paid, setPaid] = useState('');
   const [notes, setNotes] = useState('');
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -37,7 +36,7 @@ export default function NewLot() {
       const d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
       if (d) {
         setSupplier(d.supplier || ''); setTruck(d.truck || ''); setDate(d.date || today());
-        setRateW(d.rateW || ''); setRateP(d.rateP || ''); setCpc(d.cpc || ''); setPaid(d.paid || '');
+        setRateW(d.rateW || ''); setRateP(d.rateP || ''); setPaid(d.paid || '');
         setNotes(d.notes || ''); setEntries(d.entries || []); setPlen(d.plen || '30');
       }
     } catch { /* ignore bad draft */ }
@@ -45,12 +44,12 @@ export default function NewLot() {
   }, []);
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem(DRAFT, JSON.stringify({ supplier, truck, date, rateW, rateP, cpc, paid, notes, entries, plen }));
-  }, [loaded, supplier, truck, date, rateW, rateP, cpc, paid, notes, entries, plen]);
+    localStorage.setItem(DRAFT, JSON.stringify({ supplier, truck, date, rateW, rateP, paid, notes, entries, plen }));
+  }, [loaded, supplier, truck, date, rateW, rateP, paid, notes, entries, plen]);
 
   const len = wood === 'willow' ? WILLOW_LEN_IN : num(plen);
   const liveCft = logCft(num(girth), len);
-  const tot = lotTotals(entries.map((e) => ({ wood_type: e.wood, cft: e.cft })), num(rateW), num(rateP), cpc ? num(cpc) : null);
+  const tot = lotTotals(entries.map((e) => ({ wood_type: e.wood, cft: e.cft })), num(rateW), num(rateP), null);
 
   function add(e: React.FormEvent) {
     e.preventDefault();
@@ -75,9 +74,9 @@ export default function NewLot() {
     await queueSave('lots', {
       id, sawmill_id: me.id, lot_no: `L-${date.slice(0, 4)}-${String(n + 1).padStart(4, '0')}`,
       supplier_name: supplier.trim(), truck_no: truck.trim() || null, lot_date: date,
-      rate_willow: num(rateW), rate_poplar: num(rateP), clefts_per_cft: cpc ? num(cpc) : null,
+      rate_willow: num(rateW), rate_poplar: num(rateP), clefts_per_cft: null,
       willow_logs: tot.willowLogs, poplar_logs: tot.poplarLogs, willow_cft: tot.willowCft, poplar_cft: tot.poplarCft,
-      total_cft: tot.totalCft, total_amount: tot.total, est_clefts: tot.estClefts,
+      total_cft: tot.totalCft, total_amount: tot.total, est_clefts: 0,
       paid_amount: Math.min(num(paid), tot.total), notes: notes.trim() || null, created_at: now, updated_at: now,
     });
     let seq = 1;
@@ -101,10 +100,9 @@ export default function NewLot() {
           <div><label className="label">Truck no.</label><input className="input" value={truck} onChange={(e) => setTruck(e.target.value)} /></div>
           <div><label className="label">Date</label><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <div><label className="label">Willow ₹/cft</label><input className="input" inputMode="decimal" value={rateW} onChange={(e) => setRateW(e.target.value)} /></div>
           <div><label className="label">Poplar ₹/cft</label><input className="input" inputMode="decimal" value={rateP} onChange={(e) => setRateP(e.target.value)} /></div>
-          <div><label className="label">Clefts / cft</label><input className="input" inputMode="decimal" placeholder="?" value={cpc} onChange={(e) => setCpc(e.target.value)} /></div>
         </div>
       </div>
 
@@ -149,7 +147,6 @@ export default function NewLot() {
         <p>Poplar: {tot.poplarLogs} logs · <b>{fmt(tot.poplarCft, 3)} cft</b> · {money(tot.poplarAmt)}</p>
         <p className="text-lg">Total: <b>{fmt(tot.totalCft, 3)} cft</b></p>
         <p className="text-2xl font-extrabold text-emerald-800">{money(tot.total)}</p>
-        <p>Estimated clefts: <b>{cpc ? tot.estClefts : '— (set clefts/cft)'}</b></p>
       </div>
 
       <div className="card space-y-3">

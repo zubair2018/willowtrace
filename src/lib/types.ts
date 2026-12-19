@@ -33,7 +33,7 @@ export interface Bat {
   id: string; code: string; batch_id: string; maker_id: string; model: string | null;
   weight_g: number | null; made_on: string; created_at: string; updated_at: string;
 }
-export type SyncTable = 'logs' | 'batches' | 'batch_logs' | 'sales' | 'seasoning_readings' | 'bats' | 'lots' | 'lot_logs';
+export type SyncTable = 'logs' | 'batches' | 'batch_logs' | 'sales' | 'seasoning_readings' | 'bats' | 'lots' | 'lot_logs' | 'stock_entries' | 'sell_bills' | 'sell_bill_items' | 'sell_payments';
 export interface OutboxItem {
   seq?: number; table: SyncTable; rec_id: string; op: 'upsert' | 'update';
   record: Record<string, any>; ts: number; failed?: number; error?: string;

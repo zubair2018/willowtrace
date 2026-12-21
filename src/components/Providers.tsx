@@ -6,7 +6,8 @@ import { I18nProvider, useT } from '@/lib/i18n';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { startAutoSync } from '@/lib/sync';
 import SyncBar from './SyncBar';
-import Onboarding from './Onboarding';
+import { PlanPick, AwaitPayment, NameStep } from './Plans';
+import { isActive, needsNames } from '@/lib/access';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -44,19 +45,10 @@ function Gate({ children }: { children: React.ReactNode }) {
 
   if (loading) return <p className="p-6 text-center text-stone-500">{t('loading')}</p>;
   if (!session) return null;
-  if (!profile) return <main className="mx-auto max-w-xl p-4"><Onboarding /></main>;
-  if (!profile.approved) {
-    return (
-      <main className="mx-auto max-w-xl p-4">
-        <div className="card text-center">
-          <p className="text-4xl">⏳</p>
-          <h1 className="h1">{t('waiting')}</h1>
-          <p className="mb-4 text-stone-600">{profile.business_name || profile.name}</p>
-          <button className="btn-ghost" onClick={signOut}>{t('signOut')}</button>
-        </div>
-      </main>
-    );
-  }
+  // Flow: phone login -> choose plan -> admin confirms payment -> enter mill/factory name -> app
+  if (!profile) return <main className="mx-auto max-w-xl p-4"><PlanPick /></main>;
+  if (!isActive(profile)) return <main className="mx-auto max-w-xl p-4"><AwaitPayment /></main>;
+  if (needsNames(profile)) return <main className="mx-auto max-w-xl p-4"><NameStep /></main>;
   return (
     <>
       <header className="no-print sticky top-0 z-10 border-b border-stone-200 bg-white">

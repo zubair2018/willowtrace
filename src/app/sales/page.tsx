@@ -26,7 +26,7 @@ export default function Sales() {
 
   return (
     <div className="space-y-3">
-      <h1 className="h1">{me.role === 'factory' ? t('incoming') : t('sales')}</h1>
+      <h1 className="h1">{me.role !== 'sawmill' ? t('incoming') : t('sales')}</h1>
       {me.role === 'sawmill' && <Link href="/sales/new" className="btn">+ {t('sell')}</Link>}
       {!data.sales.length && <p className="text-stone-500">{t('noData')}</p>}
       {data.sales.map((s: any) => {

@@ -1,6 +1,7 @@
 import Dexie, { Table } from 'dexie';
 import type { Profile, Log, Batch, BatchLog, Sale, Reading, Bat, OutboxItem } from './types';
 import type { Lot, LotLog } from './lot-types';
+import type { FBill, FItem, FPay, FProd } from './factory';
 import type { StockEntry, SellBill, SellItem, SellPayment } from './sell-types';
 
 export class AppDB extends Dexie {
@@ -17,6 +18,10 @@ export class AppDB extends Dexie {
   sell_bills!: Table<SellBill, string>;
   sell_bill_items!: Table<SellItem, string>;
   sell_payments!: Table<SellPayment, string>;
+  f_bills!: Table<FBill, string>;
+  f_bill_items!: Table<FItem, string>;
+  f_payments!: Table<FPay, string>;
+  f_production!: Table<FProd, string>;
   outbox!: Table<OutboxItem, number>;
   meta!: Table<{ key: string; value: string }, string>;
 
@@ -42,6 +47,13 @@ export class AppDB extends Dexie {
       sell_bills: 'id, sawmill_id, bill_date, customer_name',
       sell_bill_items: 'id, bill_id, sawmill_id, item',
       sell_payments: 'id, bill_id, sawmill_id',
+    });
+    this.version(4).stores({
+      sell_bills: 'id, sawmill_id, bill_date, customer_name, buyer_id',
+      f_bills: 'id, factory_id, kind, bill_date, source_bill_id',
+      f_bill_items: 'id, bill_id, factory_id',
+      f_payments: 'id, bill_id, factory_id',
+      f_production: 'id, factory_id, prod_date',
     });
   }
 }

@@ -4,6 +4,7 @@ export interface StockEntry {
   created_at: string; updated_at: string;
 }
 export interface SellBill {
+  buyer_id?: string | null; seller_name?: string | null;
   id: string; sawmill_id: string; bill_no: string; customer_name: string; customer_phone: string | null;
   bill_date: string; vehicle_no: string | null; subtotal: number; discount: number; transport: number;
   total: number; notes: string | null; created_at: string; updated_at: string;

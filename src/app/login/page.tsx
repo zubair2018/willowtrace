@@ -5,13 +5,13 @@ import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n';
 
-type Mode = 'password' | 'email' | 'phone';
+type Mode = 'password' | 'email' | 'phone'; // 'password' is the admin login
 
 export default function Login() {
   const { t, lang, setLang } = useT();
   const { session } = useAuth();
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>('password');
+  const [mode, setMode] = useState<Mode>('phone');
   const [id, setId] = useState('');
   const [pw, setPw] = useState('');
   const [code, setCode] = useState('');
@@ -51,11 +51,11 @@ export default function Login() {
         <p className="rounded-xl bg-amber-100 p-3 text-sm text-amber-900">Supabase is not configured. Check .env.local and restart.</p>
       )}
       <form onSubmit={submit} className="card space-y-4">
-        <div className="grid grid-cols-3 gap-2">{tab('password', 'Password')}{tab('email', 'Email code')}{tab('phone', 'Phone')}</div>
+        <div className="grid grid-cols-2 gap-2">{tab('phone', 'Mobile number')}{tab('password', 'Admin')}</div>
         <div>
           <label className="label">{mode === 'phone' ? t('phone') : t('email')}</label>
           <input className="input" required disabled={sent} value={id} onChange={(e) => setId(e.target.value)}
-            placeholder={mode === 'phone' ? '+91…' : 'name@example.com'} />
+            placeholder={mode === 'phone' ? '+91XXXXXXXXXX' : 'admin email'} />
         </div>
         {mode === 'password' && (
           <div><label className="label">Password</label>

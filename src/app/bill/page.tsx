@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 import { useAuth } from '@/lib/auth';
 import { useHash } from '@/lib/hooks';
-import { queueSave } from '@/lib/sync';
+import { queueSave, queueUpdate } from '@/lib/sync';
 import { MODES } from '@/lib/sell';
 import { downloadCsv } from '@/lib/csv';
 import { money, nowIso, today, uuid } from '@/lib/util';
@@ -17,6 +17,10 @@ export default function BillDetail() {
   const [mode, setMode] = useState('cash');
   const [date, setDate] = useState(today());
   const [note, setNote] = useState('');
+  const [ed, setEd] = useState(false);
+  const [f, setF] = useState({ customer: '', phone: '', date: '', vehicle: '', transport: '', notes: '' });
+  const [rows, setRows] = useState<Record<string, { qty: string; rate: string }>>({});
+  const [pa, setPa] = useState<Record<string, string>>({});
 
   const d = useLiveQuery(async () => {
     if (!id) return null;
@@ -34,6 +38,25 @@ export default function BillDetail() {
   const { bill, items, pays } = d;
   const paid = pays.reduce((a, p) => a + p.amount, 0);
   const due = Math.max(0, bill.total - paid);
+
+  function openEdit() {
+    setF({ customer: bill.customer_name, phone: bill.customer_phone ?? '', date: bill.bill_date, vehicle: bill.vehicle_no ?? '', transport: String(bill.transport || ''), notes: bill.notes ?? '' });
+    setRows(Object.fromEntries(items.map((i) => [i.id, { qty: String(i.qty), rate: String(i.rate) }])));
+    setPa(Object.fromEntries(pays.map((p) => [p.id, String(p.amount)])));
+    setEd(true);
+  }
+  async function saveEdit() {
+    let sub = 0;
+    for (const i of items) {
+      const q = parseFloat(rows[i.id]?.qty) || 0, r = parseFloat(rows[i.id]?.rate) || 0, amt = Math.round(q * r * 100) / 100; sub += amt;
+      if (q !== i.qty || r !== i.rate) await queueUpdate('sell_bill_items', i.id, { qty: q, rate: r, amount: amt });
+    }
+    for (const p of pays) { const a = parseFloat(pa[p.id]) || 0; if (a !== p.amount) await queueUpdate('sell_payments', p.id, { amount: a }); }
+    const tr = parseFloat(f.transport) || 0;
+    await queueUpdate('sell_bills', bill.id, { customer_name: f.customer.trim() || bill.customer_name, customer_phone: f.phone.trim() || null, bill_date: f.date, vehicle_no: f.vehicle.trim() || null,
+      transport: tr, subtotal: Math.round(sub * 100) / 100, total: Math.round((sub + tr) * 100) / 100, notes: f.notes.trim() || null });
+    setEd(false);
+  }
 
   async function addPayment(e: React.FormEvent) {
     e.preventDefault();
@@ -65,7 +88,6 @@ export default function BillDetail() {
         </table>
         <div className="mt-2 space-y-1 text-right text-sm">
           <p>Subtotal {money(bill.subtotal)}</p>
-          {bill.discount > 0 && <p>Discount − {money(bill.discount)}</p>}
           {bill.transport > 0 && <p>Transport + {money(bill.transport)}</p>}
           <p className="text-xl font-extrabold text-emerald-800">Total {money(bill.total)}</p>
           <p>Paid {money(paid)}</p>
@@ -98,6 +120,28 @@ export default function BillDetail() {
           <button className="btn">Save payment</button>
         </form>
       )}
+
+      {ed ? (
+        <div className="card no-print space-y-3">
+          <h2 className="font-bold">Edit bill</h2>
+          <input className="input" placeholder="Customer" value={f.customer} onChange={(e) => setF({ ...f, customer: e.target.value })} />
+          <div className="grid grid-cols-2 gap-2">
+            <input className="input" placeholder="Phone" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+            <input type="date" className="input" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+            <input className="input" placeholder="Vehicle no." value={f.vehicle} onChange={(e) => setF({ ...f, vehicle: e.target.value })} />
+            <input className="input" inputMode="decimal" placeholder="Transport ₹" value={f.transport} onChange={(e) => setF({ ...f, transport: e.target.value })} />
+          </div>
+          {items.map((i) => (
+            <div key={i.id} className="grid grid-cols-3 items-center gap-2 text-sm"><span>{i.label}</span>
+              <input className="input" inputMode="decimal" value={rows[i.id]?.qty ?? ''} onChange={(e) => setRows({ ...rows, [i.id]: { ...rows[i.id], qty: e.target.value } })} />
+              <input className="input" inputMode="decimal" value={rows[i.id]?.rate ?? ''} onChange={(e) => setRows({ ...rows, [i.id]: { ...rows[i.id], rate: e.target.value } })} /></div>))}
+          {pays.map((p) => (
+            <div key={p.id} className="grid grid-cols-2 items-center gap-2 text-sm"><span>Payment {p.paid_on}</span>
+              <input className="input" inputMode="decimal" value={pa[p.id] ?? ''} onChange={(e) => setPa({ ...pa, [p.id]: e.target.value })} /></div>))}
+          <input className="input" placeholder="Notes" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
+          <div className="grid grid-cols-2 gap-2"><button className="btn" onClick={saveEdit}>Save changes</button><button className="btn-ghost" onClick={() => setEd(false)}>Cancel</button></div>
+        </div>
+      ) : <button className="btn-ghost no-print" onClick={openEdit}>✎ Edit bill</button>}
 
       <div className="no-print grid grid-cols-2 gap-2">
         <button className="btn-ghost" onClick={() => window.print()}>🖨️ Print</button>

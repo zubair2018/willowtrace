@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { queueSave } from '@/lib/sync';
 import { ITEMS, UNITS, MODES, itemInfo, billTotals, stockBalance } from '@/lib/sell';
@@ -18,6 +19,14 @@ export default function NewSell() {
   const me = profile!;
   const [customer, setCustomer] = useState('');
   const [phone, setPhone] = useState('');
+  const [buyer, setBuyer] = useState<{ id: string; name: string } | null>(null);
+  const [linkMsg, setLinkMsg] = useState('');
+  async function findFactory() {
+    setLinkMsg('…'); setBuyer(null);
+    const { data, error } = await supabase.rpc('find_factory', { p_phone: phone });
+    if (error) return setLinkMsg(error.message);
+    if (data?.length) { setBuyer({ id: data[0].id, name: data[0].factory_name }); setLinkMsg(''); } else setLinkMsg('No registered factory with this number');
+  }
   const [date, setDate] = useState(today());
   const [vehicle, setVehicle] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
@@ -25,7 +34,6 @@ export default function NewSell() {
   const [unit, setUnit] = useState('pcs');
   const [qty, setQty] = useState('');
   const [rate, setRate] = useState('');
-  const [discount, setDiscount] = useState('');
   const [transport, setTransport] = useState('');
   const [paid, setPaid] = useState('');
   const [mode, setMode] = useState('cash');
@@ -49,7 +57,7 @@ export default function NewSell() {
       const d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
       if (d) {
         setCustomer(d.customer || ''); setPhone(d.phone || ''); setDate(d.date || today()); setVehicle(d.vehicle || '');
-        setLines(d.lines || []); setDiscount(d.discount || ''); setTransport(d.transport || '');
+        setLines(d.lines || []); setTransport(d.transport || '');
         setPaid(d.paid || ''); setMode(d.mode || 'cash'); setNotes(d.notes || '');
       }
     } catch { /* ignore */ }
@@ -57,8 +65,8 @@ export default function NewSell() {
   }, []);
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem(DRAFT, JSON.stringify({ customer, phone, date, vehicle, lines, discount, transport, paid, mode, notes }));
-  }, [loaded, customer, phone, date, vehicle, lines, discount, transport, paid, mode, notes]);
+    localStorage.setItem(DRAFT, JSON.stringify({ customer, phone, date, vehicle, lines, transport, paid, mode, notes }));
+  }, [loaded, customer, phone, date, vehicle, lines, transport, paid, mode, notes]);
 
   function pick(code: string) {
     setItem(code);
@@ -85,7 +93,7 @@ export default function NewSell() {
     setQty('');
   }
 
-  const { subtotal, total } = billTotals(lines, num(discount), num(transport));
+  const { subtotal, total } = billTotals(lines, 0, num(transport));
   const paidNow = Math.min(num(paid), total);
 
   async function save() {
@@ -98,9 +106,9 @@ export default function NewSell() {
     const id = uuid();
     const now = nowIso();
     await queueSave('sell_bills', {
-      id, sawmill_id: me.id, bill_no: `B-${date.slice(0, 4)}-${String(ctx.count + 1).padStart(4, '0')}`,
+      id, sawmill_id: me.id, buyer_id: buyer?.id ?? null, seller_name: me.business_name || me.name, bill_no: `B-${date.slice(0, 4)}-${String(ctx.count + 1).padStart(4, '0')}`,
       customer_name: customer.trim(), customer_phone: phone.trim() || null, bill_date: date, vehicle_no: vehicle.trim() || null,
-      subtotal, discount: num(discount), transport: num(transport), total, notes: notes.trim() || null, created_at: now, updated_at: now,
+      subtotal, discount: 0, transport: num(transport), total, notes: notes.trim() || null, created_at: now, updated_at: now,
     });
     let seq = 1;
     for (const l of lines) {
@@ -130,7 +138,9 @@ export default function NewSell() {
           <datalist id="custs">{Object.keys(ctx.customers).map((c) => <option key={c} value={c} />)}</datalist>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <div><label className="label">Phone</label><input className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
+          <div><label className="label">Phone</label><input className="input" inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setBuyer(null); }} />
+            <button type="button" className="mt-1 text-sm underline" onClick={findFactory}>🔗 Link registered bat factory</button>
+            {buyer && <p className="text-sm font-semibold text-emerald-700">Linked: {buyer.name}. They will see this bill.</p>}{linkMsg && <p className="text-sm text-stone-500">{linkMsg}</p>}</div>
           <div><label className="label">Vehicle no.</label><input className="input" value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></div>
         </div>
         <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -162,6 +172,7 @@ export default function NewSell() {
           <div key={l.key} className="flex items-center justify-between border-b border-stone-100 py-2 text-sm">
             <span className="flex-1">{l.label}<br /><span className="text-stone-500">{l.qty} {l.unit} × {money(l.rate)}</span></span>
             <b>{money(l.amount)}</b>
+            <button className="px-2" onClick={() => { setItem(l.item); setUnit(l.unit); setQty(String(l.qty)); setRate(String(l.rate)); setLines(lines.filter((x) => x.key !== l.key)); }}>✎</button>
             <button className="px-2 text-red-600" onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>✕</button>
           </div>
         ))}
@@ -169,7 +180,6 @@ export default function NewSell() {
 
       <div className="card space-y-3">
         <div className="grid grid-cols-2 gap-3">
-          <div><label className="label">Discount ₹</label><input className="input" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} /></div>
           <div><label className="label">Transport ₹</label><input className="input" inputMode="decimal" value={transport} onChange={(e) => setTransport(e.target.value)} /></div>
         </div>
         <p>Subtotal: {money(subtotal)}</p>

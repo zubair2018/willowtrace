@@ -5,22 +5,23 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, clearLocalData } from '@/lib/db';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n';
-import { loadYield, saveYield } from '@/lib/calc';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import { PLAN_LABEL, hasFactory, hasSawmill } from '@/lib/access';
 import { retryFailed } from '@/lib/sync';
 
 export default function Settings() {
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, refreshProfile } = useAuth();
   const { t, lang, setLang } = useT();
   const router = useRouter();
-  const [y, setY] = useState(() => loadYield());
+  const [g, setG] = useState({ name: profile?.name ?? '', mill: profile?.business_name ?? '', fac: profile?.factory_name ?? '', village: profile?.village ?? '' });
   const [saved, setSaved] = useState(false);
   const failed = useLiveQuery(() => db.outbox.filter((o) => !!o.failed).toArray(), [], []);
-  const num = (k: keyof typeof y) => (e: React.ChangeEvent<HTMLInputElement>) => setY({ ...y, [k]: parseFloat(e.target.value) || 0 });
 
   return (
     <div className="space-y-4">
       <h1 className="h1">⚙️ {t('settings')}</h1>
-      <div className="card"><b>{profile?.business_name || profile?.name}</b><br /><span className="text-stone-500">{profile?.role} · {profile?.village}</span></div>
+      <div className="card"><b>{profile?.business_name || profile?.name}</b><br /><span className="text-stone-500">{PLAN_LABEL[profile?.plan ?? 'none']} · {profile?.village}</span></div>
 
       <div className="card space-y-3">
         <h2 className="font-bold">{t('language')}</h2>
@@ -30,23 +31,24 @@ export default function Settings() {
         </div>
       </div>
 
-      {profile?.role === 'sawmill' && (
-        <div className="card space-y-3">
-          <h2 className="font-bold">{t('yieldSettings')}</h2>
-          <div><label className="label">{t('yieldFactor')}</label><input className="input" inputMode="decimal" value={y.yieldFactor} onChange={num('yieldFactor')} /></div>
-          <label className="label">{t('cleftSize')}</label>
-          <div className="grid grid-cols-3 gap-2">
-            <input className="input" inputMode="decimal" value={y.cleftL} onChange={num('cleftL')} />
-            <input className="input" inputMode="decimal" value={y.cleftW} onChange={num('cleftW')} />
-            <input className="input" inputMode="decimal" value={y.cleftT} onChange={num('cleftT')} />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div><label className="label">{t('gradeA')} %</label><input className="input" inputMode="decimal" value={y.gradeA} onChange={num('gradeA')} /></div>
-            <div><label className="label">{t('gradeB')} %</label><input className="input" inputMode="decimal" value={y.gradeB} onChange={num('gradeB')} /></div>
-          </div>
-          <button className="btn" onClick={() => { saveYield(y); setSaved(true); }}>{saved ? '✓ ' : ''}{t('save')}</button>
-        </div>
-      )}
+      <div className="card space-y-3">
+        <h2 className="font-bold">General</h2>
+        <div><label className="label">Your name</label><input className="input" value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} /></div>
+        {hasSawmill(profile) && <div><label className="label">Saw-mill name</label><input className="input" value={g.mill} onChange={(e) => setG({ ...g, mill: e.target.value })} /></div>}
+        {hasFactory(profile) && <div><label className="label">Bat factory name</label><input className="input" value={g.fac} onChange={(e) => setG({ ...g, fac: e.target.value })} /></div>}
+        <div><label className="label">Village</label><input className="input" value={g.village} onChange={(e) => setG({ ...g, village: e.target.value })} /></div>
+        <p className="text-sm text-stone-600">Mobile: {profile?.phone || '—'}</p>
+        <button className="btn" onClick={async () => {
+          const { error } = await supabase.from('profiles').update({ name: g.name.trim() || profile!.name, business_name: g.mill.trim() || profile!.business_name, factory_name: g.fac.trim() || profile!.factory_name || null, village: g.village.trim() || null }).eq('id', profile!.id);
+          if (!error) { await refreshProfile(); setSaved(true); } else alert(error.message);
+        }}>{saved ? '✓ ' : ''}{t('save')}</button>
+      </div>
+
+      <div className="card space-y-1">
+        <h2 className="font-bold">Subscription</h2>
+        <p>{PLAN_LABEL[profile?.plan ?? 'none']}{profile?.plan_until ? ` · until ${profile.plan_until}` : ''}</p>
+        <Link href="/subscribe" className="text-sm underline">Renew or change plan</Link>
+      </div>
 
       {failed.length > 0 && (
         <div className="card space-y-2">

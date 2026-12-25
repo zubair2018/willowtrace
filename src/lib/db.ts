@@ -22,6 +22,8 @@ export class AppDB extends Dexie {
   f_bill_items!: Table<FItem, string>;
   f_payments!: Table<FPay, string>;
   f_production!: Table<FProd, string>;
+  workers!: Table<any, string>;
+  expenses!: Table<any, string>;
   outbox!: Table<OutboxItem, number>;
   meta!: Table<{ key: string; value: string }, string>;
 
@@ -55,6 +57,7 @@ export class AppDB extends Dexie {
       f_payments: 'id, bill_id, factory_id',
       f_production: 'id, factory_id, prod_date',
     });
+    this.version(5).stores({ workers: 'id, owner_id, side', expenses: 'id, owner_id, side, exp_date' });
   }
 }
 

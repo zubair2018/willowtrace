@@ -14,7 +14,7 @@ export default function Settings() {
   const { profile, signOut, refreshProfile } = useAuth();
   const { t, lang, setLang } = useT();
   const router = useRouter();
-  const [g, setG] = useState({ name: profile?.name ?? '', mill: profile?.business_name ?? '', fac: profile?.factory_name ?? '', village: profile?.village ?? '' });
+  const [g, setG] = useState({ name: profile?.name ?? '', mill: profile?.business_name ?? '', fac: profile?.factory_name ?? '', village: profile?.village ?? '', address: profile?.address ?? '', gstin: profile?.gstin ?? '' });
   const [saved, setSaved] = useState(false);
   const failed = useLiveQuery(() => db.outbox.filter((o) => !!o.failed).toArray(), [], []);
 
@@ -37,9 +37,11 @@ export default function Settings() {
         {hasSawmill(profile) && <div><label className="label">Saw-mill name</label><input className="input" value={g.mill} onChange={(e) => setG({ ...g, mill: e.target.value })} /></div>}
         {hasFactory(profile) && <div><label className="label">Bat factory name</label><input className="input" value={g.fac} onChange={(e) => setG({ ...g, fac: e.target.value })} /></div>}
         <div><label className="label">Village</label><input className="input" value={g.village} onChange={(e) => setG({ ...g, village: e.target.value })} /></div>
+        <div><label className="label">Address (printed on bills)</label><input className="input" value={g.address} onChange={(e) => setG({ ...g, address: e.target.value })} /></div>
+        <div><label className="label">GSTIN (optional)</label><input className="input" value={g.gstin} onChange={(e) => setG({ ...g, gstin: e.target.value })} /></div>
         <p className="text-sm text-stone-600">Mobile: {profile?.phone || '—'}</p>
         <button className="btn" onClick={async () => {
-          const { error } = await supabase.from('profiles').update({ name: g.name.trim() || profile!.name, business_name: g.mill.trim() || profile!.business_name, factory_name: g.fac.trim() || profile!.factory_name || null, village: g.village.trim() || null }).eq('id', profile!.id);
+          const { error } = await supabase.from('profiles').update({ name: g.name.trim() || profile!.name, business_name: g.mill.trim() || profile!.business_name, factory_name: g.fac.trim() || profile!.factory_name || null, village: g.village.trim() || null, address: g.address.trim() || null, gstin: g.gstin.trim() || null }).eq('id', profile!.id);
           if (!error) { await refreshProfile(); setSaved(true); } else alert(error.message);
         }}>{saved ? '✓ ' : ''}{t('save')}</button>
       </div>

@@ -17,3 +17,9 @@
   .no-print { display: none !important; }
   body { background: white !important; }
 }
+@media print {
+  body * { visibility: hidden !important; }
+  .invoice-sheet, .invoice-sheet * { visibility: visible !important; }
+  .invoice-sheet { position: absolute; left: 0; top: 0; width: 100%; max-width: none; border: none !important; }
+  @page { size: A4; margin: 12mm; }
+}

@@ -7,6 +7,7 @@ import { useHash } from '@/lib/hooks';
 import { queueSave, queueUpdate } from '@/lib/sync';
 import { MODES } from '@/lib/sell';
 import { downloadCsv } from '@/lib/csv';
+import Invoice from '@/components/Invoice';
 import { money, nowIso, today, uuid } from '@/lib/util';
 
 export default function BillDetail() {
@@ -72,7 +73,11 @@ export default function BillDetail() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
+      <div className="overflow-x-auto"><Invoice title="BILL / INVOICE" from={{ name: me.business_name || me.name, address: me.address, village: me.village, phone: me.phone, gstin: me.gstin }}
+        toLabel="Bill to" to={{ name: bill.customer_name, phone: bill.customer_phone }} no={bill.bill_no} date={bill.bill_date} vehicle={bill.vehicle_no}
+        items={items} subtotal={bill.subtotal} transport={bill.transport} total={bill.total} paid={paid} notes={bill.notes}
+        payments={pays.map((x) => ({ date: x.paid_on, amount: x.amount, mode: x.mode }))} /></div>
+      <div className="card hidden">
         <p className="text-center text-lg font-bold">{me.business_name || me.name}</p>
         <p className="text-center text-sm text-stone-500">{me.village}</p>
         <div className="mt-2 flex justify-between"><b>{bill.bill_no}</b><span>{bill.bill_date}</span></div>

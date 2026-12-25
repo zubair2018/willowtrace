@@ -9,6 +9,7 @@ import { queueSave, queueUpdate } from '@/lib/sync';
 import { ITEMS, MODES, itemInfo } from '@/lib/sell';
 import { useFactory, paidOf, type FBill, type FItem } from '@/lib/factory';
 import { downloadCsv } from '@/lib/csv';
+import Invoice from './Invoice';
 import { money, nowIso, today, uuid } from '@/lib/util';
 
 type Kind = 'purchase' | 'sale';
@@ -93,7 +94,7 @@ export function FBillList({ kind }: { kind: Kind }) {
 
 /** One bill: view, add payment, edit everything. */
 export function FBillDetail() {
-  const id = useHash(); const { profile } = useAuth(); const d = useFactory(profile!.id);
+  const id = useHash(); const { profile } = useAuth(); const me = profile!; const d = useFactory(profile!.id);
   const [amt, setAmt] = useState(''), [mode, setMode] = useState('cash'), [ed, setEd] = useState(false);
   const [f, setF] = useState<any>({}), [rows, setRows] = useState<Record<string, any>>({}), [pa, setPa] = useState<Record<string, string>>({});
   const bill: FBill | undefined = d.bills.find((b: FBill) => b.id === id);
@@ -112,7 +113,12 @@ export function FBillDetail() {
   }
   return (
     <div className="space-y-3">
-      <div className="card"><div className="flex justify-between"><b>{bill.bill_no}</b><span>{bill.bill_date}</span></div><p className="text-lg font-bold">{bill.party_name}</p>{bill.party_phone && <p className="text-sm">{bill.party_phone}</p>}
+      <div className="overflow-x-auto"><Invoice title={bill.kind === 'sale' ? 'BILL / INVOICE' : 'PURCHASE BILL'}
+        from={bill.kind === 'sale' ? { name: me.factory_name || me.business_name || me.name, address: me.address, village: me.village, phone: me.phone, gstin: me.gstin } : { name: bill.party_name, phone: bill.party_phone }}
+        toLabel={bill.kind === 'sale' ? 'Bill to' : 'Received by'} to={bill.kind === 'sale' ? { name: bill.party_name, phone: bill.party_phone } : { name: me.factory_name || me.business_name || me.name, address: me.address, village: me.village, phone: me.phone, gstin: me.gstin }}
+        no={bill.bill_no} date={bill.bill_date} items={items} subtotal={bill.subtotal} transport={bill.transport} total={bill.total} paid={paid} notes={bill.notes}
+        payments={pays.map((x: any) => ({ date: x.paid_on, amount: x.amount, mode: x.mode }))} /></div>
+      <div className="card hidden"><div className="flex justify-between"><b>{bill.bill_no}</b><span>{bill.bill_date}</span></div><p className="text-lg font-bold">{bill.party_name}</p>{bill.party_phone && <p className="text-sm">{bill.party_phone}</p>}
         {items.map((i) => <div key={i.id} className="flex justify-between border-t py-1 text-sm"><span>{i.label} · {i.qty} {i.unit} × {i.rate}</span><b>{money(i.amount)}</b></div>)}
         {bill.transport > 0 && <p>Transport {money(bill.transport)}</p>}
         <p className="mt-2 text-2xl font-extrabold text-emerald-800">Total {money(bill.total)}</p>

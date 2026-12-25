@@ -11,14 +11,14 @@ const SAWMILL: Tile[] = [
   { href: '/lots/new', label: 'New lot', icon: '🚚' }, { href: '/lots', label: 'Lots', icon: '📋' },
   { href: '/sell/new', label: 'Sell', icon: '🤝' }, { href: '/stock', label: 'Stock', icon: '📦' },
   { href: '/sell', label: 'Bills', icon: '🧾' }, { href: '/lots/ledger', label: 'Purchase ledger', icon: '📒' },
-  { href: '/sell/ledger', label: 'Sales ledger', icon: '📊' }, { href: '/settings', label: 'Settings', icon: '⚙️' },
+  { href: '/sell/ledger', label: 'Sales ledger', icon: '📊' }, { href: '/expenses/sawmill', label: 'Other expenses', icon: '💸' },
 ];
 // Bat factory: mirrors the saw-mill menu (8 options).
 const FACTORY: Tile[] = [
   { href: '/factory/receive', label: 'Receive clefts', icon: '📥' }, { href: '/factory/purchases', label: 'Purchase bills', icon: '🧾' },
   { href: '/factory/stock', label: 'Stock & bats', icon: '📦' }, { href: '/factory/sell', label: 'Sell bats', icon: '🏏' },
   { href: '/factory/bills', label: 'Bat bills', icon: '📋' }, { href: '/factory/ledger', label: 'Purchase ledger', icon: '📒' },
-  { href: '/factory/sales-ledger', label: 'Bat sales ledger', icon: '📊' }, { href: '/settings', label: 'Settings', icon: '⚙️' },
+  { href: '/factory/sales-ledger', label: 'Bat sales ledger', icon: '📊' }, { href: '/expenses/factory', label: 'Other expenses', icon: '💸' },
 ];
 const ADMIN: Tile[] = [{ href: '/admin', label: 'Admin dashboard', icon: '🛠️' }, { href: '/scan', label: 'Scan', icon: '📷' }];
 
@@ -58,7 +58,7 @@ export default function Home() {
           {both && <h2 className="text-lg font-bold">🪚 Saw-mill{admin ? ' (admin test view)' : ''}</h2>}
           {saw ? <Grid tiles={SAWMILL} /> : <Locked title="Saw-mill" />}
           {both && <h2 className="text-lg font-bold">🏏 {me.factory_name || 'Bat factory'}</h2>}
-          {fac ? <Grid tiles={[...FACTORY.filter((t) => !(both && t.label === 'Settings')), ...(both ? [{ href: '/connected', label: 'Connected records', icon: '🔗' }] : [])]} /> : <Locked title="Bat factory" />}
+          {fac ? <Grid tiles={FACTORY} /> : <Locked title="Bat factory" />}
         </>)}
     </div>);
 }

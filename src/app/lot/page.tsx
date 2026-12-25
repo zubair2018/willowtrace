@@ -7,11 +7,14 @@ import { queueUpdate } from '@/lib/sync';
 import { fmt, lotTotals } from '@/lib/lot';
 import { downloadCsv } from '@/lib/csv';
 import { money } from '@/lib/util';
+import { useAuth } from '@/lib/auth';
+import Invoice from '@/components/Invoice';
 
 const num = (s: string) => parseFloat(s) || 0;
 
 export default function LotDetail() {
   const id = useHash();
+  const { profile } = useAuth();
   const d = useLiveQuery(async () => {
     if (!id) return null;
     const lot = await db.lots.get(id);
@@ -94,6 +97,12 @@ export default function LotDetail() {
           lot: lot.lot_no, date: lot.lot_date, supplier: lot.supplier_name, truck: lot.truck_no, seq: l.seq,
           wood: l.wood_type, girth_in: l.girth_in, length_in: l.length_in, cft: l.cft })))}>⬇ CSV</button>
       </div>
+      <button className="btn-ghost no-print" onClick={() => window.print()}>🖨 Print lot bill</button>
+      <div className="overflow-x-auto"><Invoice title="LOT PURCHASE BILL" from={{ name: lot.supplier_name }} toLabel="Received by"
+        to={{ name: profile?.business_name || profile?.name || '', address: profile?.address, village: profile?.village, phone: profile?.phone, gstin: profile?.gstin }}
+        no={lot.lot_no} date={lot.lot_date} vehicle={lot.truck_no}
+        items={[...(tot.willowCft > 0 ? [{ label: `Willow logs (${tot.willowLogs} logs)`, unit: 'cft', qty: tot.willowCft, rate: num(f.rateW), amount: tot.willowAmt }] : []), ...(tot.poplarCft > 0 ? [{ label: `Poplar logs (${tot.poplarLogs} logs)`, unit: 'cft', qty: tot.poplarCft, rate: num(f.rateP), amount: tot.poplarAmt }] : [])]}
+        subtotal={tot.total} total={tot.total} paid={paid} notes={lot.notes} /></div>
     </div>
   );
 }
